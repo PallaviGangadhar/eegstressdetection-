@@ -1,0 +1,4 @@
+Device: cpu
+Data: (8861, 5, 512); participants: 24; labels: {0: 1186, 1: 7675}
+Channels: ['AF3', 'T7', 'Pz', 'T8', 'AF4']
+Shard 4/8: 2 folds

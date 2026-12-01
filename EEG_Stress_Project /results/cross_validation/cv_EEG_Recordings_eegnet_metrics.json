@@ -1,0 +1,36 @@
+{
+  "n_epochs": 1682,
+  "accuracy": 0.8561236623067776,
+  "balanced_accuracy": 0.5021241183453992,
+  "precision_macro": 0.554510155316607,
+  "recall_macro": 0.5021241183453992,
+  "f1_macro": 0.46932315378317346,
+  "sensitivity_stress": 0.9958448753462604,
+  "specificity_non_stress": 0.008403361344537815,
+  "roc_auc": 0.6524767801857585,
+  "confusion_matrix_labels_0_1": [
+    [
+      2,
+      236
+    ],
+    [
+      6,
+      1438
+    ]
+  ],
+  "mode": "cv",
+  "model": "eegnet",
+  "source_dataset": "EEG_Recordings",
+  "target_dataset": "EEG_Recordings",
+  "channels": [
+    "AF3",
+    "T7",
+    "Pz",
+    "T8",
+    "AF4"
+  ],
+  "source_sampling_rate_hz": 128.0,
+  "seed": 42,
+  "device": "cpu",
+  "evaluation_note": "One grouped holdout / external dataset run; report as measured, not guaranteed population performance."
+}

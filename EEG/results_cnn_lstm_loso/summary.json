@@ -1,17 +1,18 @@
 {
   "completed_folds": 14,
   "subjects_total": 14,
-  "window_weighted_accuracy": 0.9309978768577495,
-  "window_weighted_balanced_accuracy": 0.6756774392558845,
+  "window_weighted_accuracy": 0.8821656050955414,
+  "window_weighted_balanced_accuracy": 0.8812583048595293,
+  "train_majority_baseline_accuracy": 0.9320594479830149,
   "window_weighted_confusion_matrix_labels_0_1": [
     [
-      73,
-      119
+      169,
+      23
     ],
     [
-      76,
-      2558
+      310,
+      2324
     ]
   ],
-  "note": "Preliminary baseline-vs-horror phase classification; not verified stress detection. Some subjects may contain only one class, so LOSO metrics should be interpreted cautiously."
+  "note": "Treat labels as 0=non-stress and 1=stress only when the source labels are verified as non-stress/stress. The current XDF preprocessing assigns 0=baseline and 1=stimulus phase, which does not by itself verify stress; results from those files are phase classification, not validated stress detection. Accuracy is compared with a training-derived majority-class baseline. Balanced sampling reduces domination by long recordings, but only two subjects contain substantial samples of both classes, so LOSO metrics should be interpreted cautiously."
 }

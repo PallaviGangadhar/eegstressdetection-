@@ -1,0 +1,2 @@
+fold,heldout_subject,n_test,accuracy,balanced_accuracy,precision_macro,recall_macro,f1_macro,tn,fp,fn,tp
+1,1,354,0.3248587570621469,0.5036661266945178,0.5017139668367347,0.5036661266945178,0.3041983634195485,27,10,229,88

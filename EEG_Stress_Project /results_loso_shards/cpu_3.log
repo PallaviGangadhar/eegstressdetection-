@@ -1,0 +1,5 @@
+Device: cpu
+Data: (8861, 5, 512); participants: 24; labels: {0: 1186, 1: 7675}
+Channels: ['AF3', 'T7', 'Pz', 'T8', 'AF4']
+Shard 3/8: 2 folds
+Fold 12/2 | subject=2 | acc=0.7976 | bal_acc=0.6565 | F1_macro=0.6751 | CM=[[39, 61], [25, 300]]

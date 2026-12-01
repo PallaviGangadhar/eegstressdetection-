@@ -121,12 +121,18 @@ def main():
         "--model-path", type=Path,
         default=ROOT / "models/WSKAN_EEGNet.pt",
     )
-    parser.add_argument("--epochs", type=int, default=3, help="Training epochs.")
+    parser.add_argument("--epochs", type=int, default=30, help="Training epochs.")
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--test-size", type=float, default=0.2)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
         "--device", choices=("auto", "cpu", "mps", "cuda"), default="auto"
+    )
+    parser.add_argument("--lr", type=float, default=1e-3, help="Learning rate.")
+    parser.add_argument(
+        "--class-weight", choices=("balanced", "sqrt", "none"), default="balanced",
+        help="Class weighting for the imbalanced label distribution. "
+             "'balanced' fully compensates, 'sqrt' partially, 'none' disables it.",
     )
     args = parser.parse_args()
 
@@ -215,11 +221,19 @@ def main():
     )
     model = WSKANEEGNet(X.shape[1], X.shape[2]).to(device)
     class_counts = np.bincount(y[train_idx], minlength=2)
-    class_weights = len(train_idx) / (2.0 * class_counts)
+    if args.class_weight == "none":
+        class_weights = np.ones(2, dtype=np.float64)
+    elif args.class_weight == "sqrt":
+        class_weights = np.sqrt(len(train_idx) / (2.0 * class_counts))
+    else:
+        class_weights = len(train_idx) / (2.0 * class_counts)
     criterion = nn.CrossEntropyLoss(
         weight=torch.tensor(class_weights, dtype=torch.float32, device=device)
     )
-    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=args.epochs
+    )
 
     best_loss = float("inf")
     best_state = None
@@ -243,6 +257,7 @@ def main():
                 val_count += len(yb)
         val_loss /= val_count
         print(f"Epoch {epoch + 1}/{args.epochs}: validation loss={val_loss:.4f}")
+        scheduler.step()
         if val_loss < best_loss:
             best_loss = val_loss
             best_state = {
@@ -264,6 +279,9 @@ def main():
     scores = {
         "protocol": "group_shuffle_subject_holdout",
         "seed": args.seed,
+        "learning_rate": args.lr,
+        "class_weight": args.class_weight,
+        "class_weight_values": class_weights.tolist(),
         "epochs_requested": args.epochs,
         "epochs_total": int(len(y)),
         "epochs_train": int(len(train_idx)),

@@ -1,0 +1,36 @@
+Device: mps
+Data: (8861, 5, 512); participants: 24; labels: {0: 1186, 1: 7675}
+Channels: ['AF3', 'T7', 'Pz', 'T8', 'AF4']
+Fold 1/8 | subject=1 | acc=0.3023 | bal_acc=0.5030 | F1_macro=0.2875 | CM=[[28, 9], [238, 79]]
+Fold 2/8 | subject=10 | acc=0.4067 | bal_acc=0.5039 | F1_macro=0.4044 | CM=[[62, 27], [186, 84]]
+Fold 3/8 | subject=11 | acc=0.4933 | bal_acc=0.6333 | F1_macro=0.4153 | CM=[[24, 6], [184, 161]]
+Fold 4/8 | subject=12 | acc=0.5744 | bal_acc=0.5178 | F1_macro=0.4844 | CM=[[30, 40], [123, 190]]
+Fold 5/8 | subject=13 | acc=0.4091 | bal_acc=0.6610 | F1_macro=0.3810 | CM=[[41, 1], [246, 130]]
+Fold 6/8 | subject=14 | acc=0.8401 | bal_acc=0.8239 | F1_macro=0.6843 | CM=[[37, 9], [77, 415]]
+Fold 7/8 | subject=15 | acc=0.7938 | bal_acc=0.5953 | F1_macro=0.6073 | CM=[[17, 45], [22, 241]]
+Fold 8/8 | subject=16 | acc=0.2343 | bal_acc=0.3194 | F1_macro=0.2318 | CM=[[38, 45], [285, 63]]
+
+FINAL POOLED LOSO RESULTS
+{
+  "folds_completed": 8,
+  "participants_total": 24,
+  "epochs_total": 8861,
+  "accuracy_pooled": 0.5152371976123155,
+  "balanced_accuracy_pooled": 0.5519264729876288,
+  "precision_macro_pooled": 0.52565465817893,
+  "recall_macro_pooled": 0.5519264729876288,
+  "f1_macro_pooled": 0.4513719864170312,
+  "confusion_matrix_labels_0_1": [
+    [
+      277,
+      182
+    ],
+    [
+      1361,
+      1363
+    ]
+  ],
+  "note": "CNN-LSTM baseline; not WS-KAN-EEGNet. Metrics reflect the supplied labels."
+}
+
+Saved results in: /Users/user/Desktop/MajorProject /actual project/EEG_Stress_Project /results_loso_shards/mps

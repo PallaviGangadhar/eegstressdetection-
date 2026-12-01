@@ -1,0 +1,18 @@
+{
+  "completed_folds": 14,
+  "subjects_total": 14,
+  "window_weighted_accuracy": 0.8821656050955414,
+  "window_weighted_balanced_accuracy": 0.8812583048595293,
+  "train_majority_baseline_accuracy": 0.9320594479830149,
+  "window_weighted_confusion_matrix_labels_0_1": [
+    [
+      169,
+      23
+    ],
+    [
+      310,
+      2324
+    ]
+  ],
+  "note": "Preliminary baseline-vs-horror phase classification; not verified stress detection. Accuracy is compared with a training-derived majority-class baseline. Balanced sampling reduces domination by long recordings, but only two subjects contain substantial samples of both classes, so LOSO metrics should be interpreted cautiously."
+}

@@ -1,57 +1,117 @@
 #!/usr/bin/env python3
+"""Audit EEG .npz datasets before combining/training.
+
+Usage:
+  python audit_eeg_datasets.py /path/to/dataset1.npz /path/to/dataset2.npz
+
+Expected arrays (names may vary):
+  X: EEG epochs, shape (epochs, channels, samples)
+  y: integer labels, shape (epochs,)
+  subject_id: participant ID per epoch, shape (epochs,)
+  channels: channel names, shape (channels,)
+  sfreq: sampling frequency (scalar)
+
+This script DOES NOT guess labels or participant IDs. Missing metadata is reported.
 """
-Audit EDF recordings and build a metadata review table.
-This does NOT guess stress labels or participant IDs.
-"""
+from __future__ import annotations
+import argparse
 from pathlib import Path
-import argparse, re
-import pandas as pd
+import numpy as np
+
+ALIASES = {
+    "X": ("X", "x", "epochs", "data", "signals"),
+    "y": ("y", "Y", "labels", "label"),
+    "subject_id": ("subject_id", "subject_ids", "groups", "group", "participant_id", "participant_ids"),
+    "channels": ("channels", "channel_names", "ch_names"),
+    "sfreq": ("sfreq", "sampling_rate", "fs"),
+}
+
+def pick(files, aliases):
+    for name in aliases:
+        if name in files:
+            return files[name]
+    return None
+
+def scalar(v):
+    if v is None:
+        return None
+    a = np.asarray(v)
+    if a.size == 1:
+        return a.reshape(-1)[0].item()
+    return str(v)
+
+def audit(path: Path):
+    print("\n" + "=" * 72)
+    print(f"FILE: {path}")
+    if not path.exists():
+        print("ERROR: file not found")
+        return False
+    try:
+        with np.load(path, allow_pickle=True) as z:
+            keys = list(z.files)
+            print("Keys:", keys)
+            X = pick(z, ALIASES["X"])
+            y = pick(z, ALIASES["y"])
+            sid = pick(z, ALIASES["subject_id"])
+            ch = pick(z, ALIASES["channels"])
+            sf = pick(z, ALIASES["sfreq"])
+            ok = True
+            if X is None:
+                print("MISSING: epoch array (expected X/epochs/data)")
+                return False
+            X = np.asarray(X)
+            print("X shape:", X.shape, "dtype:", X.dtype)
+            if X.ndim != 3:
+                print("ERROR: X must be 3D: (epochs, channels, samples)")
+                ok = False
+            n = X.shape[0] if X.ndim else 0
+            if y is None:
+                print("MISSING: labels y")
+                ok = False
+            else:
+                y = np.asarray(y).reshape(-1)
+                print("y shape:", y.shape, "unique labels:", np.unique(y, return_counts=True))
+                if len(y) != n:
+                    print("ERROR: label count does not match epoch count")
+                    ok = False
+                if np.any(y < 0):
+                    print("WARNING: negative/unknown labels present; supervised training is blocked")
+                    ok = False
+            if sid is None:
+                print("MISSING: subject IDs (required for subject-independent validation)")
+                ok = False
+            else:
+                sid = np.asarray(sid).reshape(-1)
+                missing = np.array([v is None or str(v).strip().lower() in ("", "nan", "none") for v in sid])
+                print("subject_id shape:", sid.shape, "unique participants:", len(np.unique(sid)), "missing:", int(missing.sum()))
+                if len(sid) != n or missing.any():
+                    print("ERROR: subject IDs must be present for every epoch")
+                    ok = False
+            if ch is None:
+                print("MISSING: channel names (verify channel order manually)")
+            else:
+                ch = np.asarray(ch).astype(str).reshape(-1)
+                print("channels:", ch.tolist())
+                if X.ndim == 3 and len(ch) != X.shape[1]:
+                    print("ERROR: channel-name count does not match X channel dimension")
+                    ok = False
+            print("sfreq:", scalar(sf) if sf is not None else "MISSING")
+            if not np.isfinite(X).all():
+                print("WARNING: X contains NaN/Inf values")
+                ok = False
+            print("RESULT:", "READY FOR PIPELINE COMPATIBILITY CHECK" if ok else "NOT READY — fix metadata/data issues first")
+            return ok
+    except Exception as e:
+        print("ERROR reading file:", repr(e))
+        return False
 
 def main():
-    ap=argparse.ArgumentParser()
-    ap.add_argument("--root", default=".")
-    ap.add_argument("--dataset-root", default="An EEG Recordings Dataset for Mental Stress Detection")
-    ap.add_argument("--out", default="data/EEG_Recordings/metadata/recording_metadata_review.csv")
-    args=ap.parse_args()
-    root=Path(args.root).expanduser().resolve()
-    ds=(root/args.dataset_root).resolve()
-    if not ds.exists():
-        # Search under project root for the folder name
-        candidates=[p for p in root.rglob("*") if p.is_dir() and p.name=="An EEG Recordings Dataset for Mental Stress Detection"]
-        if candidates: ds=candidates[0]
-    if not ds.exists():
-        raise SystemExit(f"Dataset folder not found: {ds}\nPass --dataset-root with the actual path relative to --root.")
-    files=sorted(p for p in ds.rglob("*") if p.is_file() and p.suffix.lower() in {".edf",".bdf",".set",".fif",".vhdr"})
-    if not files: raise SystemExit(f"No supported EEG files found under {ds}")
-    rows=[]
-    for p in files:
-        rel=p.relative_to(ds)
-        parts=rel.parts
-        task=parts[0] if len(parts)>1 else ""
-        # A candidate is for manual review only, never automatically accepted as truth.
-        m=re.search(r"(?i)(?:subject|sub|participant|person|p)[ _-]*0*(\d+)",p.stem)
-        candidate=m.group(1) if m else ""
-        rows.append({
-            "dataset":"EEG_Recordings",
-            "absolute_file_path":str(p),
-            "relative_file_path":str(rel),
-            "task_folder_candidate":task,
-            "filename":p.name,
-            "subject_id_candidate_for_manual_review":candidate,
-            "subject_id_verified":"",
-            "label_from_documentation":"",
-            "label_status":"needs_documentation_review",
-            "notes":"Do not infer stress label from task-folder name without dataset protocol."
-        })
-    out=Path(args.out)
-    if not out.is_absolute(): out=root/out
-    out.parent.mkdir(parents=True,exist_ok=True)
-    df=pd.DataFrame(rows)
-    df.to_csv(out,index=False)
-    print(f"Found {len(df)} EEG recordings.")
-    print(f"Task folders: {df.task_folder_candidate.value_counts(dropna=False).to_dict()}")
-    print(f"Review CSV: {out}")
-    print("\nFirst rows:")
-    print(df[["relative_file_path","task_folder_candidate","subject_id_candidate_for_manual_review","label_status"]].head(12).to_string(index=False))
-    print("\nNext: fill subject_id_verified and label_from_documentation using the dataset's documented protocol.")
-if __name__=="__main__": main()
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("files", nargs="+", help="Paths to .npz EEG datasets")
+    args = p.parse_args()
+    results = [audit(Path(f).expanduser()) for f in args.files]
+    print("\nOVERALL:", "ALL FILES PASS BASIC AUDIT" if all(results) else "ONE OR MORE FILES NEED ATTENTION")
+    raise SystemExit(0 if all(results) else 2)
+
+if __name__ == "__main__":
+    main()

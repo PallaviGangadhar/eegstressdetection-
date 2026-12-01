@@ -1,0 +1,31 @@
+{
+  "dataset": "PUBLIC",
+  "folds_completed": 24,
+  "subjects_in_dataset": 24,
+  "epochs": 8861,
+  "accuracy_pooled": 0.5796185532106986,
+  "balanced_accuracy_pooled": 0.5880206645390578,
+  "precision_macro_pooled": 0.5412806753602728,
+  "recall_macro_pooled": 0.5880206645390578,
+  "f1_macro_pooled": 0.49002738957743724,
+  "confusion_matrix_0_1": [
+    [
+      711,
+      475
+    ],
+    [
+      3250,
+      4425
+    ]
+  ],
+  "channels": [
+    "AF3",
+    "T7",
+    "Pz",
+    "T8",
+    "AF4"
+  ],
+  "sfreq": 128.0,
+  "model": "CNN-LSTM baseline; not WS-KAN-EEGNet",
+  "note": "Merged from 6 parallel fold-shard runs (epochs=3, bs=256)."
+}

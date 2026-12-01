@@ -13,7 +13,7 @@ from sklearn.metrics import (
     precision_recall_fscore_support,
 )
 from torch import nn
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler
 
 
 class CNNLSTM(nn.Module):
@@ -74,12 +74,31 @@ def normalize_train_test(X_train, X_test):
     return X_train.astype(np.float32), X_test.astype(np.float32)
 
 
-def make_loader(X, y, batch_size, shuffle=True):
+def make_loader(X, y, subject_ids, batch_size, seed):
+    labels = np.asarray(y)
+    groups = np.asarray(subject_ids)
+    sample_weights = np.zeros(len(labels), dtype=np.float64)
+    classes = np.unique(labels)
+
+    for label in classes:
+        class_subjects = np.unique(groups[labels == label])
+        for subject in class_subjects:
+            indices = np.flatnonzero((labels == label) & (groups == subject))
+            sample_weights[indices] = 1.0 / (
+                len(classes) * len(class_subjects) * len(indices)
+            )
+
+    sampler = WeightedRandomSampler(
+        torch.from_numpy(sample_weights),
+        num_samples=len(labels),
+        replacement=True,
+        generator=torch.Generator().manual_seed(seed),
+    )
     dataset = TensorDataset(
         torch.from_numpy(X).float(),
         torch.from_numpy(y).long(),
     )
-    return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle)
+    return DataLoader(dataset, batch_size=batch_size, sampler=sampler)
 
 
 def main():
@@ -89,9 +108,15 @@ def main():
     parser.add_argument("--epochs", type=int, default=15)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
+
     data_dir = Path(args.data_dir)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -103,11 +128,15 @@ def main():
     rows = []
     all_true = []
     all_pred = []
+    all_majority_pred = []
 
     for fold, test_id in enumerate(ids, start=1):
         train_ids = [sid for sid in ids if sid != test_id]
         X_train = np.concatenate([subjects[sid][0] for sid in train_ids], axis=0)
         y_train = np.concatenate([subjects[sid][1] for sid in train_ids], axis=0)
+        train_subject_ids = np.concatenate(
+            [np.full(len(subjects[sid][1]), sid) for sid in train_ids]
+        )
         X_test, y_test = subjects[test_id]
 
         if len(np.unique(y_train)) < 2:
@@ -119,15 +148,17 @@ def main():
         print(f"  test windows={len(y_test)} baseline={int((y_test == 0).sum())} horror={int((y_test == 1).sum())}")
 
         X_train_n, X_test_n = normalize_train_test(X_train, X_test)
-        class_counts = np.bincount(y_train, minlength=2).astype(np.float32)
-        weights = np.zeros(2, dtype=np.float32)
-        present = class_counts > 0
-        weights[present] = class_counts.sum() / (present.sum() * class_counts[present])
-        criterion = nn.CrossEntropyLoss(weight=torch.tensor(weights, device=device))
+        criterion = nn.CrossEntropyLoss()
 
+        fold_seed = args.seed + fold - 1
+        torch.manual_seed(fold_seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(fold_seed)
         model = CNNLSTM(n_channels=X_train.shape[1]).to(device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
-        train_loader = make_loader(X_train_n, y_train, args.batch_size, shuffle=True)
+        train_loader = make_loader(
+            X_train_n, y_train, train_subject_ids, args.batch_size, fold_seed
+        )
 
         for epoch in range(1, args.epochs + 1):
             model.train()
@@ -153,9 +184,13 @@ def main():
 
         all_true.extend(y_test.tolist())
         all_pred.extend(pred.tolist())
+        majority_class = int(np.bincount(y_train).argmax())
+        majority_pred = np.full(len(y_test), majority_class, dtype=np.int64)
+        all_majority_pred.extend(majority_pred.tolist())
 
         acc = accuracy_score(y_test, pred)
         bacc = balanced_accuracy_score(y_test, pred) if len(np.unique(y_test)) == 2 else float("nan")
+        majority_acc = accuracy_score(y_test, majority_pred)
         precision, recall, f1, _ = precision_recall_fscore_support(
             y_test, pred, labels=[0, 1], average="macro", zero_division=0
         )
@@ -167,6 +202,7 @@ def main():
             "n_test_windows": len(y_test),
             "test_baseline": int((y_test == 0).sum()),
             "test_horror": int((y_test == 1).sum()),
+            "train_majority_baseline_accuracy": float(majority_acc),
             "accuracy": float(acc),
             "balanced_accuracy": float(bacc) if np.isfinite(bacc) else None,
             "macro_precision": float(precision),
@@ -175,7 +211,11 @@ def main():
             "confusion_matrix_labels_0_1": json.dumps(cm),
         }
         rows.append(row)
-        print(f"  TEST {test_id}: accuracy={acc:.3f}, balanced_accuracy={bacc:.3f}, macro-F1={f1:.3f}, CM={cm}")
+        print(
+            f"  TEST {test_id}: accuracy={acc:.3f}, "
+            f"train-majority-baseline={majority_acc:.3f}, "
+            f"balanced_accuracy={bacc:.3f}, macro-F1={f1:.3f}, CM={cm}"
+        )
 
         torch.save(
             {
@@ -183,7 +223,8 @@ def main():
                 "test_subject": test_id,
                 "n_channels": int(X_train.shape[1]),
                 "n_timepoints": int(X_train.shape[2]),
-                "class_weights": weights.tolist(),
+                "training_sampling": "balanced by class and subject",
+                "seed": fold_seed,
             },
             out_dir / f"cnn_lstm_loso_{test_id}.pt",
         )
@@ -202,8 +243,9 @@ def main():
         "subjects_total": len(ids),
         "window_weighted_accuracy": float(accuracy_score(all_true, all_pred)),
         "window_weighted_balanced_accuracy": float(balanced_accuracy_score(all_true, all_pred)) if len(set(all_true)) == 2 else None,
+        "train_majority_baseline_accuracy": float(accuracy_score(all_true, all_majority_pred)),
         "window_weighted_confusion_matrix_labels_0_1": cm,
-        "note": "Preliminary baseline-vs-horror phase classification; not verified stress detection. Some subjects may contain only one class, so LOSO metrics should be interpreted cautiously.",
+        "note": "Treat labels as 0=non-stress and 1=stress only when the source labels are verified as non-stress/stress. The current XDF preprocessing assigns 0=baseline and 1=stimulus phase, which does not by itself verify stress; results from those files are phase classification, not validated stress detection. Accuracy is compared with a training-derived majority-class baseline. Balanced sampling reduces domination by long recordings, but only two subjects contain substantial samples of both classes, so LOSO metrics should be interpreted cautiously.",
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2))
 
@@ -215,4 +257,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

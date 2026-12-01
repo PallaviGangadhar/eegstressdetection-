@@ -1,0 +1,64 @@
+{
+  "protocol": "group_shuffle_subject_holdout",
+  "model": "soft_vote(logreg+svc+gradboosting)",
+  "features": "log band power (delta/theta/alpha/beta/gamma) + total + ratios",
+  "seed": 42,
+  "epochs_total": 8861,
+  "epochs_train": 7179,
+  "epochs_test": 1682,
+  "subjects_total": 24,
+  "subjects_train": 19,
+  "subjects_test": 5,
+  "channels": [
+    "AF3",
+    "T7",
+    "Pz",
+    "T8",
+    "AF4"
+  ],
+  "sfreq": 128,
+  "majority_baseline_accuracy": 0.8585017835909632,
+  "epoch_level": {
+    "n": 1682,
+    "accuracy": 0.8608799048751486,
+    "balanced_accuracy": 0.5715682394841594,
+    "precision": 0.8767123287671232,
+    "recall": 0.9750692520775623,
+    "f1": 0.9232786885245902,
+    "confusion_matrix_labels_0_1": [
+      [
+        40,
+        198
+      ],
+      [
+        36,
+        1408
+      ]
+    ]
+  },
+  "recording_level": {
+    "threshold_from_training_recordings": 0.6649999999999999,
+    "training_balanced_accuracy_at_threshold": 0.9906917027764404,
+    "n": 1682,
+    "accuracy": 0.9399524375743162,
+    "balanced_accuracy": 0.7878151260504201,
+    "precision": 0.9346278317152104,
+    "recall": 1.0,
+    "f1": 0.9662094345935095,
+    "confusion_matrix_labels_0_1": [
+      [
+        137,
+        101
+      ],
+      [
+        0,
+        1444
+      ]
+    ],
+    "n_recordings": 22,
+    "recordings_correct": 20,
+    "note": "Each recording is predicted once from the mean stress probability of its epochs; every epoch inherits that decision. The threshold is tuned on training recordings only."
+  },
+  "metrics_file": "/Users/user/Desktop/MajorProject /actual project/EEG_Stress_Project /results/spectral_ensemble_subject_holdout/metrics.json",
+  "predictions_file": "/Users/user/Desktop/MajorProject /actual project/EEG_Stress_Project /results/spectral_ensemble_subject_holdout/predictions.csv"
+}

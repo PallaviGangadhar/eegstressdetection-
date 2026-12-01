@@ -1,0 +1,7 @@
+Device: cpu
+Data: (8861, 5, 512); participants: 24; labels: {0: 1186, 1: 7675}
+Channels: ['AF3', 'T7', 'Pz', 'T8', 'AF4']
+Shard 6/8: 2 folds
+/Users/user/Desktop/MajorProject /actual project/.venv/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2480: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+Fold 15/2 | subject=22 | acc=0.7633 | bal_acc=0.7633 | F1_macro=0.4329 | CM=[[0, 0], [71, 229]]

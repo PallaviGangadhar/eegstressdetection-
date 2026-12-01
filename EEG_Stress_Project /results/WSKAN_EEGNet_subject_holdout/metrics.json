@@ -1,7 +1,13 @@
 {
   "protocol": "group_shuffle_subject_holdout",
   "seed": 42,
-  "epochs_requested": 3,
+  "learning_rate": 0.001,
+  "class_weight": "none",
+  "class_weight_values": [
+    1.0,
+    1.0
+  ],
+  "epochs_requested": 30,
   "epochs_total": 8861,
   "epochs_train": 5486,
   "epochs_validation": 1693,
@@ -18,19 +24,19 @@
     "AF4"
   ],
   "device": "mps",
-  "accuracy": 0.4803804994054697,
-  "balanced_accuracy": 0.6499947624479154,
-  "precision": 0.9567307692307693,
-  "recall": 0.4134349030470914,
-  "f1": 0.5773694390715667,
+  "accuracy": 0.8531510107015458,
+  "balanced_accuracy": 0.5003928164063409,
+  "precision": 0.8585979628520072,
+  "recall": 0.9923822714681441,
+  "f1": 0.9206553164150337,
   "confusion_matrix_labels_0_1": [
     [
-      211,
-      27
+      2,
+      236
     ],
     [
-      847,
-      597
+      11,
+      1433
     ]
   ],
   "metrics_file": "/Users/user/Desktop/MajorProject /actual project/EEG_Stress_Project /results/WSKAN_EEGNet_subject_holdout/metrics.json",

@@ -1,0 +1,21 @@
+{
+  "folds_completed": 1,
+  "participants_total": 24,
+  "epochs_total": 8861,
+  "accuracy_pooled": 0.3248587570621469,
+  "balanced_accuracy_pooled": 0.5036661266945178,
+  "precision_macro_pooled": 0.5017139668367347,
+  "recall_macro_pooled": 0.5036661266945178,
+  "f1_macro_pooled": 0.3041983634195485,
+  "confusion_matrix_labels_0_1": [
+    [
+      27,
+      10
+    ],
+    [
+      229,
+      88
+    ]
+  ],
+  "note": "CNN-LSTM baseline; not WS-KAN-EEGNet. Metrics reflect the supplied labels."
+}
